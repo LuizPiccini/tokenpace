@@ -182,11 +182,24 @@
     });
     if (opts.bands) {
       var days = el("div", "days"); strip.appendChild(days);
+      // Edge labels ("now 14:10") go first and win; a day label that would touch an
+      // already placed label is left out instead of being drawn on top of it.
+      var placed = [], LABEL_GAP = 6;
+      function keepIfFree(d) {
+        var r = d.getBoundingClientRect();
+        if (!r.width) { placed.push(r); return; }   // not laid out (hidden host): keep the old behaviour
+        var clash = placed.some(function (p) { return r.left < p.right + LABEL_GAP && r.right + LABEL_GAP > p.left; });
+        if (clash) days.removeChild(d); else placed.push(r);
+      }
+      (opts.edgeLabels || []).forEach(function (e) {
+        var d = el("span", "day", e.label); if (e.at === "start") d.style.left = "0"; else d.style.right = "0";
+        days.appendChild(d); placed.push(d.getBoundingClientRect());
+      });
       opts.bands.forEach(function (b) {
         var w = (b.to - b.from) * W; if (w < 30 || !b.label) return;
-        var d = el("span", "day", b.label); d.style.left = ((b.from + b.to) / 2 * 100) + "%"; d.style.transform = "translateX(-50%)"; days.appendChild(d);
+        var d = el("span", "day", b.label); d.style.left = ((b.from + b.to) / 2 * 100) + "%"; d.style.transform = "translateX(-50%)";
+        days.appendChild(d); keepIfFree(d);
       });
-      (opts.edgeLabels || []).forEach(function (e) { var d = el("span", "day", e.label); if (e.at === "start") d.style.left = "0"; else d.style.right = "0"; days.appendChild(d); });
       return days;
     }
     return null;
